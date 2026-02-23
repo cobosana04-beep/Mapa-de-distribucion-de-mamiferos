@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="./resources/ol.css">
+        <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+        <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+        <link rel="stylesheet" href="./resources/qgis2web.css">
+        <style>
+        html, body {
+            background-color: #ffffff;
+        }
+        .ol-control > * {
+            background-color: #f8f8f8!important;
+            color: #444444!important;
+            border-radius: 0px;
+        }
+        .ol-attribution a, .gcd-gl-input::placeholder, .search-layer-input-search::placeholder {
+            color: #444444!important;
+        }
+        .search-layer-input-search {
+            background-color: #f8f8f8!important;
+        }
+        .ol-control > *:focus, .ol-control >*:hover {
+            background-color: rgba(248, 248, 248, 0.7)!important;
+        } 
+        .ol-control {
+            background-color: rgba(255,255,255,.4) !important;
+            padding: 2px !important;
+        } 
+        </style>
+
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Mapa de distribución de mamíferos</title>
+    </head>
+    <body>
+        <div id="map" class="map"></div>
+            	 <div id="leyenda" style="position: absolute; bottom: 10px; left: 10px; background-color: rgba(255, 255, 255, 0.75); padding: 10px; border: 2px solid #333; border-radius: 5px; font-family: Arial; font-size: 12px; box-shadow: 0	2px 10px rgba(0,0,0,0.3); z-index: 1000; width: 320px; max-width: 320px; text-align: justify;
+">
+   			  	    	 Mapa interactivo de la distribución espacial de mamíferos en la Reserva Playa Tortuga<br>
+   			  	    	 <br>
+ 				        	 Metodologia de buffers:<br>
+ 				        	 • Dimensiones proporcionales al Índice de Abundancia Relativa (IAR)<br>
+ 				        	 • Buffers con IAR &lt; 2,5 estandarizados al mismo tamaño<br>
+ 				        	    <br>
+ 				         	 *Haz clic en cualquier buffer para ver su IAR específico
+				    		</div>
+				    	
+            <div id="popup" class="ol-popup">
+                <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                <div id="popup-content"></div>
+            </div>
+            
+      <!-- BARRA COORDENADAS GOOGLE EARTH (DERECHA + RECTA) -->
+<div id="coords" style="position: absolute; bottom: 20px; right: 5px; background: rgba(60,60,60,0.9); color: white; padding: 6px 16px; border-radius: 0px; font-family: Arial; font-size: 13px; font-weight: bold; z-index: 1000; white-space: nowrap;">
+Mueve el ratón
+</div>
+
+
+   </div>
+
+        </div>
+        <script src="resources/qgis2web_expressions.js"></script>
+        <script src="./resources/functions.js"></script>
+        <script src="./resources/ol.js"></script>
+        <script src="./resources/ol-layerswitcher.js"></script>
+        <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+        <script src="layers/Pumaconcolor_1.js"></script><script src="layers/Harpailurusyagouaroundi_2.js"></script><script src="layers/Leoparduspardalis_3.js"></script><script src="layers/Lontralongicaudis_4.js"></script><script src="layers/Conepatussemistriatus_5.js"></script><script src="layers/Eirabarbara_6.js"></script><script src="layers/Galictisvittata_7.js"></script><script src="layers/Nasuanarica_8.js"></script><script src="layers/Procyoncancrivorus_9.js"></script><script src="layers/Cuniculuspaca_10.js"></script><script src="layers/Dasyproctapunctata_11.js"></script><script src="layers/Dasypusnovemcinctus_12.js"></script><script src="layers/Tamanduamexicana_13.js"></script><script src="layers/Philanderopossum_14.js"></script><script src="layers/Didelphismarsupialis_15.js"></script>
+        <script src="styles/Pumaconcolor_1_style.js"></script><script src="styles/Harpailurusyagouaroundi_2_style.js"></script><script src="styles/Leoparduspardalis_3_style.js"></script><script src="styles/Lontralongicaudis_4_style.js"></script><script src="styles/Conepatussemistriatus_5_style.js"></script><script src="styles/Eirabarbara_6_style.js"></script><script src="styles/Galictisvittata_7_style.js"></script><script src="styles/Nasuanarica_8_style.js"></script><script src="styles/Procyoncancrivorus_9_style.js"></script><script src="styles/Cuniculuspaca_10_style.js"></script><script src="styles/Dasyproctapunctata_11_style.js"></script><script src="styles/Dasypusnovemcinctus_12_style.js"></script><script src="styles/Tamanduamexicana_13_style.js"></script><script src="styles/Philanderopossum_14_style.js"></script><script src="styles/Didelphismarsupialis_15_style.js"></script>
+        <script src="./layers/layers.js" type="text/javascript"></script> 
+        <script src="./resources/Autolinker.min.js"></script>
+        <script src="./resources/qgis2web.js"></script>        
+       <script>
+
+
+<script>
+// COORDENADAS DINÁMICAS - FUNCIONA SIEMPRE
+function initCoords() {
+    // Esperar mapa OpenLayers
+    setTimeout(function() {
+        var map = window.map;
+        var coordsDiv = document.getElementById('coords');
+        
+        if (map && map.on) {
+            map.on('pointermove', function(e) {
+                if (e.coordinate) {
+                    var coords = ol.proj.transform(e.coordinate, 'EPSG:3857', 'EPSG:4326');
+                    coordsDiv.innerHTML = coords[1].toFixed(4) + 'N ' + coords[0].toFixed(4) + 'W';
+                }
+            });
+            
+            map.on('pointerleave', function() {
+                coordsDiv.innerHTML = 'Mueve ratón';
+            });
+        }
+    }, 2000);
+}
+
+// Iniciar cuando cargue todo
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCoords);
+} else {
+    initCoords();
+}
+</script>
+
+<script>
+// COORDENADAS GOOGLE EARTH - OPENLAYERS
+window.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        var map = window.map || document.querySelector('.map')._ol_map || window.olMap;
+        if (map && map.on) {
+            var coordsDiv = document.getElementById('coords');
+            map.on('pointermove', function(e) {
+                if (e.coordinate) {
+                    var lonLat = ol.proj.transform(e.coordinate, 'EPSG:3857', 'EPSG:4326');
+                    coordsDiv.innerHTML = lonLat[1].toFixed(4) + '°N  ' + lonLat[0].toFixed(4) + '°E';
+                }
+            });
+            map.on('pointerleave', function() {
+                coordsDiv.innerHTML = 'Mueve el ratón';
+            });
+        }
+    }, 1500);
+});
+</script>
+
+
+ 
+  
+        
+    </body>
+</html>
